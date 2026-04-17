@@ -1,0 +1,220 @@
+\documentclass{article}
+
+\input{header}
+
+\title{CSCI 2590: Assignment 4}
+
+\author{Sundara Vishnu Satish \\  ss20458 \\ \url{https://github.com/svishnus/cs2590-hw4}}
+
+\date{15 Apr 2026}
+
+
+\colmfinalcopy
+\begin{document}
+\maketitle
+% \section*{Part I. Q1} No written element, submit \texttt{out\_original.txt}  to autograder.
+\section*{Q0. 1.}
+Please provide a link to your github repository, which contains the code for both Part I and Part II. 
+\section*{Q2. 1.}
+Following the suggestions in the comments, I apply a combined word-level transformation using NLTK's \texttt{word\_tokenize}. For each alphabetic token, with 40\% probability I replace it with a random WordNet synonym (from any synset's lemmas, expanding underscores to spaces), with 30\% probability I introduce a QWERTY-neighbor typo by swapping one random character with an adjacent key, and with 30\% probability I leave it unchanged. Non-alphabetic tokens such as punctuation, digits pass through untouched, and the sequence is detokenized with TreebankWordDetokenizer. The transformed data is still somewhat human-readable but noticeably different from the original.
+
+% \textcolor{gray}{TODO}
+% \section*{Part I. Q2. 2. No written element, submit \texttt{out\_transformed.txt} to autograder. }
+\section*{Q3. 1}
+\textbf{Report \& Analysis}
+    \begin{itemize}
+        \item Report the accuracy values for both the original and transformed test data evaluations.
+          \begin{itemize}
+            \item Original model on original test data: 93.17\%
+            \item Original model on transformed test data: 76.04\%
+            \item Augmented model on original test data: 92.53\%
+            \item Augmented model on transformed test data: 83.81\%
+          \end{itemize}
+        \item Analyze and discuss the following: (1) Did the model's performance on the transformed test data improve after applying data augmentation? (2) How did data augmentation affect the model's performance on the original test data? Did it enhance or diminish its accuracy?
+          \begin{itemize}
+            \item Yes, it went up by 7.8 percentage points.
+            \item It diminished accuracy by 0.64 percentage points.
+          \end{itemize}
+        \item Offer an intuitive explanation for the observed results, considering the impact of data augmentation on model training.
+          \begin{itemize}
+            \item Only 5k of the 30k training examples are transformed, so the model still sees mostly clean text and retains in-distribution performance. The transformed examples introduce variety, such as positive/negative words surviving both synonym swaps and typos rather than exact lexical patterns, which helps improve performance on the transformed test set.
+          \end{itemize}
+        \item Explain one limitation of the data augmentation approach used here to improve performance on out-of-distribution (OOD) test sets.
+          \begin{itemize}
+            \item The current approach only covers the specific changes we added which are WordNet synonyms + QWERTY typos. If the real world usage is drastically different such as translated text or domain shift to non-movie reviews, then the augmented model offers little benefit, because it has not seen those during training.
+          \end{itemize}
+    \end{itemize}
+\section*{Part II. Q4}
+% 
+% \section{Data Statistics and Processing (8pt)}
+
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Statistics Name & Train & Dev \\
+\midrule
+Number of examples & 4225 & 466 \\
+Mean sentence length (words) & 10.96 & 10.91 \\
+Mean SQL query length (words) & 60.90 & 58.90 \\
+Vocabulary size (natural language) & 868 & 444 \\
+Vocabulary size (SQL) & 644 & 393 \\
+\bottomrule
+\end{tabular}
+\caption{Data statistics before any pre-processing. \textcolor{gray}{You need to at least provide the statistics listed above, and can add new entries.}}
+\label{tab:data_stats_before}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{T5 fine-tuned (google-t5/t5-small, tokenizer vocab = 32{,}100)} & Train & Dev \\
+\midrule
+Number of examples & 4225 & 466 \\
+Mean sentence length (tokens) & 18.10 & 18.07 \\
+Mean SQL query length (tokens) & 217.37 & 211.05 \\
+Vocabulary size used (natural language) & 792 & 466 \\
+Vocabulary size used (SQL) & 556 & 396 \\
+\midrule
+\bottomrule
+\end{tabular}
+\caption{Data statistics after pre-processing.}
+\label{tab:data_stats_after}
+\end{table}
+
+
+
+\newpage
+
+
+
+
+\section*{Q5}\label{sec:t5}
+
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{9.8cm}}
+\toprule
+Design choice & Description \\
+\midrule
+Data processing & Each NL utterance is prefixed with the task tag \texttt{"translate English to SQL: "} (standard T5 fine-tuning convention). Targets are read line-by-line from \texttt{.sql} with whitespace stripping; no further SQL normalisation. \\
+Tokenization & Default \texttt{T5TokenizerFast} from \texttt{google-t5/t5-small} for both encoder and decoder. Encoder input: \texttt{[prefix + NL tokens, EOS]}. Decoder input: \texttt{[<extra\_id\_0>, target tokens]} (final EOS shifted off so lengths align); \texttt{<extra\_id\_0>} serves as the BOS / decoder-start token. Decoder target: \texttt{[target tokens, EOS]}. Dynamic padding at batch time with the T5 \texttt{pad\_token\_id} (0). \\
+Architecture & Full fine-tuning of \texttt{T5ForConditionalGeneration} initialised from pretrained \texttt{google-t5/t5-small} (${\sim}60$M params). No layers frozen. Beam search at evaluation (\texttt{num\_beams}=4, \texttt{early\_stopping}=\texttt{True}, \texttt{max\_length}=512). \\
+Hyperparameters & AdamW ($\beta_1{=}0.9$, $\beta_2{=}0.999$, $\epsilon{=}10^{-8}$), learning rate $3\mathrm{e}{-4}$, weight decay $0$, cosine schedule with 1 warmup epoch, batch size 32, max 25 epochs, early-stopping patience 5 on dev Record F1. Loss: token-level cross-entropy over non-pad positions of the shifted targets. \\
+\bottomrule
+\end{tabular}
+\caption{Details of the best-performing T5 model configurations (fine-tuned)}
+\label{tab:t5_results_ft}
+\end{table}
+
+
+
+
+
+
+
+\section*{Q6. }
+\label{Q6}
+
+\paragraph{Quantitative Results:} 
+\begin{table}[h!]
+\centering
+\begin{tabular}{lcc}
+  \toprule
+  System & Query EM & F1 score\\
+  \midrule
+  \multicolumn{3}{l}{\textbf{Dev Results}} \\
+  \midrule
+  
+  \multicolumn{3}{l}{T5 fine-tuned} \\
+  Full model (prefix + beams + lr=3e-4, best ep.~24) & 2.36 & 74.76 \\
+  Baseline ablation (no prefix, greedy, lr=1e-4, best ep.~19) & 1.72 & 52.69 \\[5pt]
+  \midrule
+  \multicolumn{3}{l}{\textbf{Test Results}} \\
+  \midrule
+  T5 fine-tuning (full model) & 0.00 & 69.13 \\
+  \bottomrule
+\end{tabular}  
+\caption{Development and test results. \textcolor{gray}{Use this table to report quantitative results for both dev and test results.}}
+\label{tab:results}
+\end{table}
+
+
+\paragraph{Qualitative Error Analysis:} 
+
+\begin{table}
+  \centering
+  \begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{4.3cm}}
+    \toprule
+    \textbf{Error Type}& \textbf{Example Of Error} & \textbf{Error Description} & \textbf{Statistics} \\
+    \midrule
+    Unbalanced parens in aggregate subqueries & NL: ``earliest flight denver to boston''. Pred: \texttt{...departure}\allowbreak\texttt{\_time}\allowbreak{} \texttt{=( SELECT MIN( fli...} (truncated, no closing parens) & Decoder drops closing parens of \texttt{MIN}/\texttt{MAX} subqueries, raising \texttt{Operational}\allowbreak\texttt{Error:} \texttt{near ")"}. Long SQL targets ($\sim$217 tokens) push generation near the budget; beams help partially. & Improved: 18 / 466 (3.9\%). Baseline: 86 / 466 (18.5\%). \\
+    \midrule
+    Missing JOIN / auxiliary table & NL: ``fly from philadelphia to san francisco through dallas''. Pred omits the \texttt{flight\_stop} table/join despite the ``through dallas'' constraint. & Model runs a syntactically valid query against an incomplete table set; the WHERE clause evaluates over the wrong rows and returns a different record set. No syntax error is raised. & Improved: 79 / 466 (17.0\%). Baseline: ${\sim}170$ / 466 (36.5\%). \\
+    \midrule
+    Hallucinated column name & Pred references \texttt{flight}\allowbreak\texttt{\_1.}\allowbreak\texttt{destination} (or similar) when the schema only has \texttt{to\_airport}. & Model invents plausible-looking column names that partially mirror natural-language terms, causing \texttt{Operational}\allowbreak\texttt{Error:} \texttt{no such column}. & Improved: 20 / 466 (4.3\%). Baseline: 21 / 466 (4.5\%). \\
+    \midrule
+    Other SQL errors (syntax / timeout) & Various (misplaced commas, expensive queries) & Model confuses table aliases or produces very long / expensive queries. & Improved: 34 / 466 (7.3\%). Baseline: 3 / 466 (0.6\%). \\
+    \midrule
+    Empty result without syntax error & Over-constrained \texttt{WHERE} (e.g. wrong \texttt{BETWEEN} bounds for a time constraint). & Query is valid and against correct tables but the combined filters return no records. & Improved: 60 / 466 (12.9\%). Baseline: 41 / 466 (8.8\%). \\
+  \end{tabular}
+  \label{tab:qualitative}
+  \caption{Use this table for your qualitative analysis on the dev set.}\label{tab: qualitative}
+\end{table}
+
+
+\section*{Q7.}
+
+Provide a link to a Google Drive that contains a model checkpoint used to generate outputs you have submitted. 
+\url{https://drive.google.com/drive/folders/1ssWJtm4pZsR7AG9Fg9QG7ZGslh921yhv?usp=drive_link}
+
+\section*{Extra Credit: }
+\textcolor{gray}{[Optional]}
+If you are doing an extra credit assignment, please describe your system here, as well as provide a link to a Google Drive that contains a model checkpoint used to generate outputs you have submitted. Report the same metrics you reported in \ref{Q6}Q6
+
+
+
+\section*{AI Usage}
+
+
+\noindent\textbf{1. AI Tools Used} \\
+(e.g., ChatGPT, Claude, Gemini) \\
+\hrulefill
+Claude and Gemini were used.
+
+
+
+\noindent\textbf{2. How AI Was Used} \\
+Describe how you used AI (e.g., debugging, explaining concepts, generating code). \\
+\hrulefill
+I used Gemini for brainstorming ideas for the data augmentation approach. and for generating skeleton code for the synonym replacement and QWERTY typo transformations. I used Claude for planning the training loop and evaluation code for the T5 fine-tuning and ideas to improve over the baseline. I  used both models to help interpret error messages and suggest fixes during development. Claude also helped with fixing certain latex issues for the report. I also used both models to help interpret error messages and suggest fixes during development, especially during the setup stage.
+
+
+\noindent\textbf{3. Example Prompts / Interactions} \\
+Provide 1--3 representative prompts or queries you used. \\
+\hrulefill
+\begin{itemize}
+  \item There seem to a version mismatch with the given requirements.txt. Please try pinning versions to resolve the issue. Here is the error message: \texttt{ERROR: error message}.
+  \item The pdf output of my latex report is not rendering the tables correctly. Here is the code snippet for one of the tables: \texttt{[latex table code snippet]}. Also, help fix the overfull hbox warning for the table text.
+  \item I want to implement a data augmentation approach that combines synonym replacement and QWERTY typos. For each word, I want to randomly decide whether to replace it with a synonym, introduce a typo, or leave it unchanged. Can you help me write a function that takes in a sentence and applies this combined transformation? The function should use NLTK's WordNet for synonyms and should consider the QWERTY keyboard layout for typos.
+\end{itemize}
+
+
+\section*{Extra Credit: Vibe Jam user study}
+\textcolor{gray}{[Optional]}
+If you are doing Vibe Jam user study, please mention the following in gradescope in the Gradescope Assignment titled \textbf{``CS2590-Vibe Jam User Study"}
+\begin{itemize}
+\item Email
+\item The user study completion code.
+\item The screenshot of compensation checklist.
+\end{itemize}
+
+
+
+
+
+
+\end{document}

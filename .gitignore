@@ -1,0 +1,55 @@
+# macOS zip artifacts
+__MACOSX/
+
+# Archive files
+*.zip
+
+# Python
+*.pyc
+__pycache__/
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Model checkpoints and training artifacts
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.ckpt
+wandb/
+runs/
+lightning_logs/
+
+# Hugging Face cache
+.cache/
+
+# Results and outputs (keep README placeholders)
+part-2/results/*.pkl
+part-2/results/*.json
+part-2/results/*.txt
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Outputs
+*/out/
+*/out_augmented/
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.nav
+*.snm
+*.vrb
+
