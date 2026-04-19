@@ -122,22 +122,22 @@ Hyperparameters & AdamW ($\beta_1{=}0.9$, $\beta_2{=}0.999$, $\epsilon{=}10^{-8}
 \paragraph{Quantitative Results:} 
 \begin{table}[h!]
 \centering
-\begin{tabular}{lcc}
+\begin{tabular}{>{\raggedright\arraybackslash}p{7.2cm}ccc}
   \toprule
-  System & Query EM & F1 score\\
+  System & SQL EM & Record EM & F1 score\\
   \midrule
-  \multicolumn{3}{l}{\textbf{Dev Results}} \\
+  \multicolumn{4}{l}{\textbf{Dev Results}} \\
   \midrule
-  
-  \multicolumn{3}{l}{T5 fine-tuned} \\
-  Full model (prefix + beams + lr=3e-4, best ep.~24) & 2.36 & 74.76 \\
-  Baseline ablation (no prefix, greedy, lr=1e-4, best ep.~19) & 1.72 & 52.69 \\[5pt]
+
+  \multicolumn{4}{l}{T5 fine-tuned} \\
+  Full model (prefix + beams + lr=3e-4, best ep.~24) & 2.36 & 71.03 & 74.76 \\
+  Baseline ablation (no prefix, greedy, lr=1e-4, best ep.~19) & 1.72 & 42.70 & 52.69 \\[5pt]
   \midrule
-  \multicolumn{3}{l}{\textbf{Test Results}} \\
+  \multicolumn{4}{l}{\textbf{Test Results}} \\
   \midrule
-  T5 fine-tuning (full model) & 0.00 & 69.13 \\
+  T5 fine-tuning (full model) & 0.00 & 65.51 & 69.13 \\
   \bottomrule
-\end{tabular}  
+\end{tabular}
 \caption{Development and test results. \textcolor{gray}{Use this table to report quantitative results for both dev and test results.}}
 \label{tab:results}
 \end{table}

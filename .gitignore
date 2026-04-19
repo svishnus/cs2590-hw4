@@ -1,4 +1,5 @@
-# macOS zip artifacts
+# macOS
+.DS_Store
 __MACOSX/
 
 # Archive files
